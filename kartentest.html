@@ -1,578 +1,106 @@
-
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RouteFit – Routenplanung</title>
-
-  <link rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f5f8f2;
-      color: #284534;
-    }
-
-    header {
-      padding: 22px 18px;
-      background: #e5efe0;
-      text-align: center;
-    }
-
-    h1 { margin: 0 0 5px; font-size: 26px; }
-    p { margin: 5px 0; }
-
-    .container {
-      max-width: 760px;
-      margin: auto;
-      padding: 18px;
-    }
-
-    .card {
-      background: white;
-      border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: 0 3px 15px #24452a12;
-    }
-
-    h2 { font-size: 18px; margin: 0 0 14px; }
-
-    input[type="search"] {
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #c5d6c4;
-      border-radius: 10px;
-      font-size: 15px;
-      margin-bottom: 8px;
-    }
-
-    button {
-      background: #37704d;
-      color: white;
-      border: none;
-      border-radius: 11px;
-      padding: 12px 16px;
-      font-size: 15px;
-      cursor: pointer;
-    }
-
-    button:disabled { opacity: .4; cursor: default; }
-
-    .secondary {
-      background: #e6efe4;
-      color: #284534;
-    }
-
-    .row {
-      display: flex;
-      gap: 9px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .choice {
-      display: block;
-      padding: 13px;
-      border: 1px solid #dce8d8;
-      border-radius: 12px;
-      margin: 8px 0;
-      cursor: pointer;
-    }
-
-    .choice input { margin-right: 8px; }
-
-    .duration {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 22px;
-      margin: 20px 0;
-    }
-
-    .duration button {
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      font-size: 27px;
-      padding: 0;
-    }
-
-    .minutes {
-      text-align: center;
-      min-width: 100px;
-    }
-
-    .minutes strong {
-      display: block;
-      font-size: 38px;
-    }
-
-    .minutes span { font-size: 13px; color: #617567; }
-
-    .info {
-      background: #eff5ec;
-      padding: 12px;
-      border-radius: 12px;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    #map {
-      height: 55vh;
-      min-height: 350px;
-      border-radius: 15px;
-      z-index: 1;
-    }
-
-    .suggestions button {
-      display: block;
-      width: 100%;
-      text-align: left;
-      background: #f0f5ed;
-      color: #284534;
-      border-radius: 8px;
-      margin: 5px 0;
-      line-height: 1.4;
-    }
-
-    #status {
-      margin: 12px 0;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .hidden { display: none; }
-
-    .hint {
-      color: #617567;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-  </style>
-</head>
-
-<body>
-  <header>
-    <h1>RouteFit</h1>
-    <p>Dein Weg. Dein Tempo.</p>
-  </header>
-
-  <main class="container">
-
-    <section class="card">
-      <h2>Wo möchtest du starten?</h2>
-
-      <input id="start" type="search"
-        placeholder="Straße, Adresse oder Ort eingeben">
-
-      <div class="row">
-        <button onclick="searchPlace('start')">
-          Startpunkt suchen
-        </button>
-        <button class="secondary" onclick="useLocation()">
-          Mein Standort
-        </button>
-      </div>
-
-      <div id="startSuggestions" class="suggestions"></div>
-    </section>
-
-    <section class="card">
-      <h2>Wie möchtest du heute laufen?</h2>
-
-      <label class="choice">
-        <input type="radio" name="mode" value="time"
-          checked onchange="changeMode()">
-        Ich möchte eine bestimmte Zeit laufen
-      </label>
-
-      <label class="choice">
-        <input type="radio" name="mode" value="destination"
-          onchange="changeMode()">
-        Ich habe ein bestimmtes Ziel
-      </label>
-
-      <label class="choice">
-        <input type="radio" name="mode" value="unsure"
-          onchange="changeMode()">
-        Ich weiß noch nicht
-      </label>
-
-      <div id="timeOptions">
-        <div class="duration">
-          <button id="minus" onclick="adjustMinutes(-5)">−</button>
-
-          <div class="minutes">
-            <strong id="minutesDisplay">30</strong>
-            <span>Minuten</span>
-          </div>
-
-          <button id="plus" onclick="adjustMinutes(5)">+</button>
-        </div>
-
-        <label class="choice">
-          <input id="roundTrip" type="checkbox" checked
-            onchange="updateRange()">
-          Zurück zum Startpunkt
-        </label>
-
-        <div id="timeInfo" class="info"></div>
-      </div>
-
-      <div id="destinationOptions" class="hidden">
-        <p class="hint">Wohin möchtest du gehen?</p>
-
-        <input id="ziel" type="search"
-          placeholder="Zieladresse oder Ort eingeben">
-
-        <button onclick="searchPlace('ziel')">
-          Ziel suchen
-        </button>
-
-        <div id="zielSuggestions" class="suggestions"></div>
-      </div>
-
-      <div id="unsureOptions" class="hidden info">
-        Kein Zeitdruck. Du kannst einen Ort auf der Karte
-        auswählen und spontan entscheiden.
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Deine Umgebung</h2>
-
-      <div id="map"></div>
-
-      <p id="status" role="status">
-        Gib deinen Startpunkt ein oder verwende deinen Standort.
-      </p>
-
-      <button class="secondary" onclick="resetMap()">
-        Zurücksetzen
-      </button>
-
-      <p class="hint">
-        Der grüne Kreis zeigt eine grobe Entfernungsschätzung.
-        Er ist noch keine berechnete Fußwegroute.
-      </p>
-    </section>
-
-  </main>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-  <script>
-    const map = L.map('map').setView([51.5136, 7.4653], 13);
-
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap-Mitwirkende'
-    }).addTo(map);
-
-    let startMarker = null;
-    let zielMarker = null;
-    let rangeCircle = null;
-    let minutes = 30;
-
-    // Vorläufiges Gehtempo: 4 km/h
-    const walkingSpeed = 4000 / 60;
-
-    function setStatus(message) {
-      document.getElementById('status').textContent = message;
-    }
-
-    function getMode() {
-      return document.querySelector(
-        'input[name="mode"]:checked'
-      ).value;
-    }
-
-    function changeMode() {
-      const mode = getMode();
-
-      document.getElementById('timeOptions')
-        .classList.toggle('hidden', mode !== 'time');
-
-      document.getElementById('destinationOptions')
-        .classList.toggle('hidden', mode !== 'destination');
-
-      document.getElementById('unsureOptions')
-        .classList.toggle('hidden', mode !== 'unsure');
-
-      updateRange();
-
-      if (mode === 'time') {
-        setStatus('Wähle deinen Startpunkt für die Zeitplanung.');
-      } else if (mode === 'destination') {
-        setStatus('Wähle deinen Startpunkt und dein Ziel.');
-      } else {
-        setStatus('Entdecke die Karte ganz ohne Zeitvorgabe.');
-      }
-    }
-
-    function adjustMinutes(amount) {
-      minutes = Math.max(5, Math.min(180, minutes + amount));
-
-      document.getElementById('minutesDisplay')
-        .textContent = minutes;
-
-      document.getElementById('minus').disabled =
-        minutes <= 5;
-
-      document.getElementById('plus').disabled =
-        minutes >= 180;
-
-      updateRange();
-    }
-
-    function updateRange() {
-      if (rangeCircle) {
-        map.removeLayer(rangeCircle);
-        rangeCircle = null;
-      }
-
-      const roundTrip =
-        document.getElementById('roundTrip').checked;
-
-      const outwardMinutes =
-        roundTrip ? minutes / 2 : minutes;
-
-      const radius = outwardMinutes * walkingSpeed;
-
-      const info = document.getElementById('timeInfo');
-
-      info.textContent =
-        'Ungefähre Gehstrecke: ' +
-        (minutes * walkingSpeed / 1000).toFixed(1) +
-        ' km. ' +
-        (roundTrip
-          ? 'Davon etwa ' + outwardMinutes +
-            ' Minuten für den Hinweg und ' +
-            outwardMinutes + ' Minuten für den Rückweg.'
-          : 'Ohne festgelegten Rückweg.');
-
-      if (getMode() !== 'time' || !startMarker) return;
-
-      rangeCircle = L.circle(startMarker.getLatLng(), {
-        radius: radius,
-        color: '#37704d',
-        fillColor: '#74b486',
-        fillOpacity: 0.12,
-        weight: 2,
-        dashArray: '6,6'
-      }).addTo(map);
-
-      map.fitBounds(rangeCircle.getBounds(), {
-        padding: [25, 25]
-      });
-    }
-
-    function clearSuggestions() {
-      document.getElementById('startSuggestions')
-        .replaceChildren();
-
-      document.getElementById('zielSuggestions')
-        .replaceChildren();
-    }
-
-    function setPoint(type, latlng, name) {
-      const isStart = type === 'start';
-      const previous = isStart ? startMarker : zielMarker;
-
-      if (previous) map.removeLayer(previous);
-
-      const marker = L.marker(latlng, {
-        draggable: true
-      }).addTo(map);
-
-      marker.bindPopup(isStart ? 'Startpunkt' : 'Zielpunkt');
-
-      marker.on('dragend', function() {
-        if (isStart) updateRange();
-        setStatus('Markierung verschoben.');
-      });
-
-      if (isStart) {
-        startMarker = marker;
-      } else {
-        zielMarker = marker;
-      }
-
-      if (name) {
-        document.getElementById(type).value = name;
-      }
-
-      clearSuggestions();
-
-      if (getMode() === 'time' && isStart) {
-        updateRange();
-      } else if (startMarker && zielMarker) {
-        map.fitBounds([
-          startMarker.getLatLng(),
-          zielMarker.getLatLng()
-        ], {
-          padding: [35, 35]
-        });
-      } else {
-        map.setView(latlng, 15);
-      }
-
-      setStatus(
-        isStart
-          ? 'Startpunkt gesetzt.'
-          : 'Zielpunkt gesetzt.'
-      );
-    }
-
-    async function searchPlace(type) {
-      const query = document.getElementById(type)
-        .value.trim();
-
-      clearSuggestions();
-
-      if (query.length < 3) {
-        setStatus('Bitte mindestens drei Zeichen eingeben.');
-        return;
-      }
-
-      setStatus('Adresse wird gesucht ...');
-
-      try {
-        const url =
-          'https://nominatim.openstreetmap.org/search' +
-          '?format=json&limit=5&accept-language=de&q=' +
-          encodeURIComponent(query);
-
-        const response = await fetch(url);
-
-        if (!response.ok) {
-          throw new Error('Suchdienst nicht erreichbar');
-        }
-
-        const places = await response.json();
-
-        if (!places.length) {
-          setStatus('Keine passende Adresse gefunden.');
-          return;
-        }
-
-        const container = document.getElementById(
-          type + 'Suggestions'
-        );
-
-        places.forEach(function(place) {
-          const button = document.createElement('button');
-
-          button.textContent = place.display_name;
-
-          button.onclick = function() {
-            setPoint(
-              type,
-              L.latLng(
-                Number(place.lat),
-                Number(place.lon)
-              ),
-              place.display_name
-            );
-          };
-
-          container.appendChild(button);
-        });
-
-        setStatus('Wähle die passende Adresse aus.');
-
-      } catch (error) {
-        setStatus(
-          'Adresssuche nicht erreichbar. ' +
-          'Du kannst einen Punkt auf der Karte setzen.'
-        );
-      }
-    }
-
-    document.getElementById('start')
-      .addEventListener('keydown', function(event) {
-        if (event.key === 'Enter') searchPlace('start');
-      });
-
-    document.getElementById('ziel')
-      .addEventListener('keydown', function(event) {
-        if (event.key === 'Enter') searchPlace('ziel');
-      });
-
-    function useLocation() {
-      if (!navigator.geolocation) {
-        setStatus('Standortfunktion nicht verfügbar.');
-        return;
-      }
-
-      setStatus('Standort wird ermittelt ...');
-
-      navigator.geolocation.getCurrentPosition(
-        function(position) {
-          setPoint(
-            'start',
-            L.latLng(
-              position.coords.latitude,
-              position.coords.longitude
-            ),
-            'Mein Standort'
-          );
-        },
-        function() {
-          setStatus(
-            'Standort konnte nicht ermittelt werden. ' +
-            'Bitte prüfe die Standortberechtigung.'
-          );
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 15000,
-          maximumAge: 30000
-        }
-      );
-    }
-
-    map.on('click', function(event) {
-      if (!startMarker) {
-        setPoint('start', event.latlng, '');
-      } else if (getMode() === 'destination') {
-        setPoint('ziel', event.latlng, '');
-      } else {
-        setStatus(
-          'Startpunkt ist bereits gesetzt. ' +
-          'Du kannst ihn verschieben oder zurücksetzen.'
-        );
-      }
-    });
-
-    function resetMap() {
-      if (startMarker) map.removeLayer(startMarker);
-      if (zielMarker) map.removeLayer(zielMarker);
-      if (rangeCircle) map.removeLayer(rangeCircle);
-
-      startMarker = null;
-      zielMarker = null;
-      rangeCircle = null;
-
-      document.getElementById('start').value = '';
-      document.getElementById('ziel').value = '';
-
-      clearSuggestions();
-
-      map.setView([51.5136, 7.4653], 13);
-
-      setStatus('Gib deinen Startpunkt ein.');
-    }
-
-    adjustMinutes(0);
-    changeMode();
-  </script>
-</body>
-</html>
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RouteFit – Kartentest</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f8f2;color:#234332;font:16px system-ui,Arial,sans-serif}header{background:#e2eee0;text-align:center;padding:20px}h1{margin:0;font-size:27px}header p{margin:4px 0}.wrap{max-width:780px;margin:auto;padding:16px}.card{background:white;border-radius:17px;padding:17px;margin-bottom:15px;box-shadow:0 3px 14px #183d1b12}h2{font-size:19px;margin:0 0 12px}label{display:block;margin:9px 0}.choice{padding:10px;border:1px solid #dae7d8;border-radius:10px}.choice input{margin-right:8px}input[type=search],input[type=number]{width:100%;padding:12px;border:1px solid #bfd2bd;border-radius:10px;font:inherit}button{border:0;border-radius:10px;background:#35734d;color:white;padding:12px 15px;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}.light{background:#e5efe4;color:#21412d}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:9px}.row button{flex:1}.hidden{display:none!important}.hint{font-size:13px;color:#607366;line-height:1.5}.status{background:#edf5eb;padding:11px;border-radius:10px;margin-top:12px;line-height:1.45;white-space:pre-wrap}.suggestions button{display:block;width:100%;text-align:left;background:#eaf3e8;color:#24432f;margin:6px 0;line-height:1.4}.counter{display:flex;align-items:center;justify-content:center;gap:25px;margin:15px}.counter button{font-size:24px;width:50px;height:50px;border-radius:50%;padding:0}.counter strong{font-size:32px;min-width:100px;text-align:center}.counter small{font-size:13px}#map{height:52vh;min-height:360px;border-radius:13px;z-index:0}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.stat{background:#f0f6ee;border-radius:11px;padding:13px}.stat strong{display:block;font-size:22px;margin-top:3px}.stat span{font-size:12px;color:#526b58}.blue{color:#176bc0}.orange{color:#d67b1f}.green{color:#277b46}
+</style></head><body><header><h1>RouteFit</h1><p>Dein Weg. Dein Tempo.</p></header><main class="wrap">
+<section id="planning">
+<div class="card"><h2>1. Wie möchtest du dich bewegen?</h2>
+<label class="choice"><input type="radio" name="activity" value="walk" checked>Spazieren</label>
+<label class="choice"><input type="radio" name="activity" value="run">Joggen</label>
+<label class="choice"><input type="radio" name="activity" value="mixed">Spazieren & Joggen</label></div>
+<div class="card"><h2>2. Wo möchtest du starten?</h2><input id="start" type="search" placeholder="z. B. Mallinckrodtstraße 212, Dortmund"><div class="row"><button id="findStart">Startpunkt suchen</button><button id="gpsStart" class="light">Mein Standort</button></div><div id="startFeedback" role="status" style="padding:8px 0;font-size:14px;line-height:1.5"></div><div id="startSuggestions" class="suggestions"></div></div>
+<div class="card"><h2>3. Wie möchtest du deine Route planen?</h2>
+<label class="choice"><input type="radio" name="mode" value="time" checked>Ich möchte eine bestimmte Zeit laufen</label>
+<label class="choice"><input type="radio" name="mode" value="destination">Ich habe ein bestimmtes Ziel</label>
+<label class="choice"><input type="radio" name="mode" value="free">Ich möchte spontan loslaufen</label>
+<div id="timeOptions"><div class="counter"><button id="minus">−</button><div><strong id="minutes">30</strong><small> Minuten</small></div><button id="plus">+</button></div><label class="choice"><input type="checkbox" id="roundtrip" checked>Zurück zum Startpunkt</label><p class="hint" id="timeHint"></p></div>
+<div id="destinationOptions" class="hidden"><input id="ziel" type="search" placeholder="Zieladresse oder Ort"><button id="findZiel" style="margin-top:8px">Ziel suchen</button><div id="zielFeedback" role="status" style="padding:8px 0;font-size:14px;line-height:1.5"></div><div id="zielSuggestions" class="suggestions"></div></div>
+</div></section>
+<div class="card"><h2>Deine Karte</h2><div id="map"></div><p class="hint"><span class="green">Grün:</span> vorgeschlagene Route · <span class="blue">Blau:</span> dein Standort · <span class="orange">Orange:</span> tatsächlich gelaufener Weg.</p><div id="status" class="status" role="status">Bitte Startpunkt eingeben oder „Mein Standort“ auswählen.</div>
+<div id="preview" class="hidden"><div class="stats"><div class="stat"><span>Vorgeschlagene Strecke</span><strong id="previewDistance">–</strong></div><div class="stat"><span>Geschätzte Dauer</span><strong id="previewTime">–</strong></div><div class="stat"><span>Kalorien (Schätzung)</span><strong id="previewKcal">–</strong></div><div class="stat"><span>Aktivität</span><strong id="previewActivity">–</strong></div></div><p class="hint">Du entscheidest erst nach der Vorschau, ob du die Route laufen möchtest. Zum Verändern kannst du den Ziel- oder Zwischenpunkt auf der Karte verschieben.</p></div>
+<div id="training" class="hidden"><h2 style="margin-top:16px">Dein Training</h2><div class="stats"><div class="stat"><span>Verstrichene Zeit</span><strong id="elapsed">00:00</strong></div><div class="stat"><span id="remainingLabel">Noch zu laufen (geschätzt)</span><strong id="remaining">–</strong></div><div class="stat"><span>Gelaufene Strecke</span><strong id="walked">0,00 km</strong></div><div class="stat"><span>Kalorien (Schätzung)</span><strong id="kcal">0 kcal</strong></div><div class="stat"><span>Durchschnittstempo</span><strong id="pace">–</strong></div><div class="stat"><span>GPS</span><strong id="gpsState">Warten</strong></div></div><p class="hint">GPS benötigt Standortfreigabe. Bei gesperrtem Bildschirm oder im Hintergrund kann die Aufzeichnung pausieren.</p></div>
+<div class="row" id="actions"><button id="calculate">Route vorschlagen</button><button id="startTraining" class="hidden">Starten</button><button id="reset" class="light">Zurücksetzen</button></div>
+</div></main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);let feedbackTarget='startFeedback';const status=s=>{$('status').textContent=s;const f=$(feedbackTarget);if(f)f.textContent=s;};
+let map, startMarker=null,zielMarker=null,routeLine=null,walkLine=null,positionDot=null,minutes=30,route=null,routeSeconds=0,watchId=null,startedAt=0,clockId=null,walkPoints=[],walkMeters=0,training=false,requestController=null;
+const speed={walk:4,run:7,mixed:5.5};const met={walk:3.5,run:7,mixed:5};const activityNames={walk:'Spazieren',run:'Joggen',mixed:'Spazieren & Joggen'};
+function activity(){return document.querySelector('input[name=activity]:checked').value}function mode(){return document.querySelector('input[name=mode]:checked').value}
+function speedKmh(){return speed[activity()]};function fmtKm(m){return (m/1000).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' km'};
+function fmtTime(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' Min.'}
+function kcalFor(sec){const kg=Number(localStorage.getItem('routefit_weight')||100);return Math.round(met[activity()]*3.5*kg/200*sec/60)}
+function init(){if(typeof L==='undefined'){status('Kartenbibliothek konnte nicht geladen werden. Bitte Internetverbindung prüfen.');return}map=L.map('map').setView([51.5136,7.4653],13);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
+map.on('click',e=>{if(training)return;if(!startMarker)setPoint('start',e.latlng,'Auf Karte gewählt');else if(mode()==='destination')setPoint('ziel',e.latlng,'Auf Karte gewählt');else status('Zum Ändern der Strecke kannst du den grünen Zwischenpunkt verschieben oder eine neue Route vorschlagen.')});
+$('findStart').onclick=()=>searchPlace('start');$('findZiel').onclick=()=>searchPlace('ziel');$('gpsStart').onclick=useLocation;$('minus').onclick=()=>adjust(-5);$('plus').onclick=()=>adjust(5);$('calculate').onclick=calculate;$('startTraining').onclick=startTraining;$('reset').onclick=reset;
+for(const el of document.querySelectorAll('input[name=mode]'))el.onchange=updateMode;
+for(const el of document.querySelectorAll('input[name=activity]'))el.onchange=()=>{clearRoute();updateHint()};$('roundtrip').onchange=()=>{clearRoute();updateHint()};
+for(const type of ['start','ziel'])$(type).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPlace(type)}});
+updateMode();updateHint();window.addEventListener('error',e=>status('Technischer Fehler: '+e.message));}
+function updateMode(){$('timeOptions').classList.toggle('hidden',mode()!=='time');$('destinationOptions').classList.toggle('hidden',mode()!=='destination');$('calculate').textContent=mode()==='free'?'Ohne Route fortfahren':'Route vorschlagen';clearRoute();updateHint()}
+function adjust(n){minutes=Math.max(5,Math.min(180,minutes+n));$('minutes').textContent=minutes;$('minus').disabled=minutes<=5;$('plus').disabled=minutes>=180;clearRoute();updateHint()}
+function updateHint(){const out=$('roundtrip').checked?minutes/2:minutes;$('timeHint').textContent=$('roundtrip').checked?'Geplant: etwa '+out+' Minuten hin und '+out+' Minuten zurück.':'Geplant: etwa '+minutes+' Minuten ohne Rückweg.'}
+function clearSuggestions(){for(const id of ['startSuggestions','zielSuggestions'])$(id).replaceChildren()}
+function clearRoute(){if(!map)return;if(routeLine){map.removeLayer(routeLine);routeLine=null}route=null;routeSeconds=0;$('preview').classList.add('hidden');$('startTraining').classList.add('hidden')}
+function setPoint(type,latlng,name){const isStart=type==='start';const old=isStart?startMarker:zielMarker;if(old)map.removeLayer(old);const marker=L.marker(latlng,{draggable:true}).addTo(map).bindPopup(isStart?'Startpunkt':'Ziel / Zwischenpunkt');marker.on('dragend',()=>{clearRoute();status('Punkt verschoben. Du kannst jetzt eine neue Route vorschlagen.')});if(isStart)startMarker=marker;else zielMarker=marker;if(name)$(type).value=name;clearSuggestions();clearRoute();map.setView(latlng,15);status(isStart?'Startpunkt gesetzt. Wähle nun deine Route.':'Ziel gesetzt. Du kannst jetzt die Route berechnen.')}
+async function fetchJSON(url,timeout=14000){const c=new AbortController();const t=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{signal:c.signal,headers:{'Accept':'application/json'}});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+async function searchPlace(type){
+ feedbackTarget=type+'Feedback';const q=$(type).value.trim();clearSuggestions();
+ if(q.length<3){status('Bitte mindestens drei Zeichen eingeben.');return}
+ status('Adresse wird gesucht …');const button=$(type==='start'?'findStart':'findZiel');button.disabled=true;
+ try{
+  const center=startMarker?startMarker.getLatLng():map.getCenter();
+  const box=[center.lng-.22,center.lat+.15,center.lng+.22,center.lat-.15].join(',');
+  const params=new URLSearchParams({format:'json',limit:'5','accept-language':'de',countrycodes:'de',viewbox:box,q});
+  let results=[];let failures=[];
+  try {const places=await fetchJSON('https://nominatim.openstreetmap.org/search?'+params,11000);results=places.map(p=>({lat:Number(p.lat),lon:Number(p.lon),label:p.display_name}));}
+  catch(e){failures.push('OpenStreetMap: '+e.message)}
+  // Zweiter unabhängiger Adressdienst, falls die erste Suche keine Treffer liefert.
+  if(!results.length){
+   try{
+    const pq=new URLSearchParams({q,limit:'7',lat:String(center.lat),lon:String(center.lng),lang:'de'});
+    const data=await fetchJSON('https://photon.komoot.io/api/?'+pq,11000);
+    results=(data.features||[]).filter(f=>f.geometry?.coordinates?.length===2).map(f=>{
+     const p=f.properties||{};const label=[p.name,p.housenumber,p.street,p.postcode,p.city,p.country].filter(Boolean).join(', ');
+     return {lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],label};
+    }).filter(p=>p.lat>47&&p.lat<56&&p.lon>5&&p.lon<16).slice(0,5);
+   }catch(e){failures.push('Ersatzsuche: '+e.message)}
+  }
+  if(!results.length){status('Keine Adresse gefunden.'+(failures.length?' Suchdienste: '+failures.join('; '):' Bitte Schreibweise prüfen.'));return}
+  const container=$(type+'Suggestions');
+  for(const place of results){const b=document.createElement('button');b.type='button';b.textContent=place.label||'Adresse auf Karte anzeigen';b.onclick=()=>setPoint(type,L.latLng(place.lat,place.lon),place.label);container.appendChild(b)}
+  status('Adresse gefunden. Bitte den passenden Treffer direkt hier auswählen.');
+ }catch(e){status('Adresssuche fehlgeschlagen: '+e.message)}finally{button.disabled=false}
+}
+function useLocation(){
+ feedbackTarget='startFeedback';
+ if(!window.isSecureContext){status('Standort benötigt HTTPS. Bitte RouteFit direkt über die GitHub-Pages-Adresse öffnen.');return}
+ if(!navigator.geolocation){status('Standortfunktion ist in dieser Ansicht nicht verfügbar. Öffne RouteFit direkt im Chrome-Tab.');return}
+ status('Standort wird ermittelt …');
+ navigator.geolocation.getCurrentPosition(
+  p=>setPoint('start',L.latLng(p.coords.latitude,p.coords.longitude),'Mein Standort'),
+  e=>{
+   const msg=String(e.message||'');
+   if(/permissions policy|permission policy/i.test(msg)){
+    status('Diese eingebettete Ansicht blockiert GPS. Öffne die RouteFit-GitHub-Pages-Adresse direkt in einem neuen Chrome-Tab. Die manuelle Adresssuche funktioniert unabhängig davon.');
+   }else if(e.code===1){status('Standortzugriff verweigert. Bitte für diese Website in Chrome erlauben.');}
+   else{status('Standort nicht ermittelbar: '+(msg||'Bitte später erneut versuchen.'))}
+  },{enableHighAccuracy:true,timeout:16000,maximumAge:20000}
+ );
+}
+function dist(a,b){return a.distanceTo(b)}
+async function getFootRoute(points){const coords=points.map(p=>p.lng.toFixed(6)+','+p.lat.toFixed(6)).join(';');const url='https://routing.openstreetmap.de/routed-foot/route/v1/driving/'+coords+'?overview=full&geometries=geojson&steps=false';const json=await fetchJSON(url,22000);if(json.code!=='Ok'||!json.routes?.length)throw Error('Keine begehbare Route gefunden');const r=json.routes[0];return {coords:r.geometry.coordinates.map(c=>[c[1],c[0]]),meters:r.distance,seconds:r.distance/(speedKmh()*1000/3600)}}
+async function calculate(){if(!startMarker){status('Bitte zuerst einen Startpunkt auswählen.');return}if(mode()==='destination'&&!zielMarker){status('Bitte zuerst eine Zieladresse auswählen.');return}clearRoute();if(mode()==='free'){status('Du kannst spontan starten. Deine tatsächliche Strecke wird orange aufgezeichnet.');$('startTraining').classList.remove('hidden');return}
+status('Fußweg wird berechnet …');$('calculate').disabled=true;
+try{const a=startMarker.getLatLng();let pts;if(mode()==='destination'){pts=[a,zielMarker.getLatLng()]}else{const desiredMeters=speedKmh()*1000*minutes/60;const outMeters=$('roundtrip').checked?desiredMeters/2:desiredMeters;const bearingChoices=[0,60,120,180,240,300];let best=null;for(const bearing of bearingChoices){const rad=bearing*Math.PI/180;const d=outMeters*.68;const lat=a.lat+(d*Math.cos(rad))/111320;const lng=a.lng+(d*Math.sin(rad))/(111320*Math.cos(a.lat*Math.PI/180));const p=L.latLng(lat,lng);const trial=[a,p,...($('roundtrip').checked?[a]:[])];try{const r=await getFootRoute(trial);const error=Math.abs(r.meters-desiredMeters);if(!best||error<best.error)best={r,p,error};if(error<desiredMeters*.13)break}catch(e){/* try next direction */}}
+if(!best)throw Error('Der Routendienst konnte keine Strecke berechnen');pts=[a,best.p,...($('roundtrip').checked?[a]:[])];if(zielMarker)map.removeLayer(zielMarker);zielMarker=L.marker(best.p,{draggable:true}).addTo(map).bindPopup('Zwischenpunkt – zum Ändern verschieben');zielMarker.on('dragend',()=>{clearRoute();status('Zwischenpunkt verschoben. Bitte erneut Route vorschlagen wählen.')});route=best.r}
+if(!route)route=await getFootRoute(pts);routeSeconds=route.seconds;routeLine=L.polyline(route.coords,{color:'#21834d',weight:6,opacity:.9}).addTo(map);map.fitBounds(routeLine.getBounds(),{padding:[35,35]});$('previewDistance').textContent=fmtKm(route.meters);$('previewTime').textContent=fmtTime(routeSeconds);$('previewKcal').textContent='~ '+kcalFor(routeSeconds)+' kcal';$('previewActivity').textContent=activityNames[activity()];$('preview').classList.remove('hidden');$('startTraining').classList.remove('hidden');status('Die grüne Linie zeigt deinen Routenvorschlag. Gefällt sie dir? Dann auf „Starten“ tippen. Sonst Zwischenpunkt verschieben und neu berechnen.');}
+catch(e){status('Routenberechnung nicht möglich: '+e.message+'. Du kannst trotzdem spontan starten und deinen Weg aufzeichnen.');$('startTraining').classList.remove('hidden')}finally{$('calculate').disabled=false}}
+function startTraining(){if(training)return;if(!navigator.geolocation){status('Für die GPS-Aufzeichnung benötigt dein Browser die Standortfunktion.');return}training=true;startedAt=Date.now();walkPoints=[];walkMeters=0;$('planning').classList.add('hidden');$('preview').classList.add('hidden');$('training').classList.remove('hidden');$('calculate').classList.add('hidden');$('startTraining').classList.add('hidden');if(walkLine)map.removeLayer(walkLine);walkLine=L.polyline([],{color:'#df841f',weight:5}).addTo(map);$('remainingLabel').textContent=route?'Voraussichtlich verbleibend':'Geplante Zeit verbleibend';status('Training gestartet. GPS-Position wird gesucht …');clockId=setInterval(updateStats,1000);updateStats();watchId=navigator.geolocation.watchPosition(onPosition,e=>{$('gpsState').textContent='Fehler';status('GPS: '+e.message+'. Bitte Standortfreigabe prüfen.')},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
+function onPosition(p){if(!training)return;const ll=L.latLng(p.coords.latitude,p.coords.longitude);const accuracy=p.coords.accuracy;if(!positionDot){positionDot=L.circleMarker(ll,{radius:8,color:'white',weight:2,fillColor:'#1874cb',fillOpacity:1}).addTo(map)}else positionDot.setLatLng(ll);$('gpsState').textContent=Math.round(accuracy)+' m';if(accuracy<=80){const last=walkPoints[walkPoints.length-1];const step=last?dist(last,ll):0;if(!last||(step>=3&&step<=Math.max(accuracy*2,120))){if(last)walkMeters+=step;walkPoints.push(ll);walkLine.addLatLng(ll)}}map.panTo(ll,{animate:true});status('Training läuft. Folge der grünen Route oder gehe deinen eigenen Weg. Dein tatsächlicher Weg ist orange.')}
+function updateStats(){if(!training)return;const sec=(Date.now()-startedAt)/1000;$('elapsed').textContent=String(Math.floor(sec/3600)).padStart(2,'0')+':'+String(Math.floor(sec/60)%60).padStart(2,'0')+':'+String(Math.floor(sec%60)).padStart(2,'0');$('walked').textContent=fmtKm(walkMeters);$('kcal').textContent='~ '+kcalFor(sec)+' kcal';$('pace').textContent=sec>15?(walkMeters/1000/(sec/3600)).toFixed(1)+' km/h':'–';const remaining=route?Math.max(0,route.meters-walkMeters)/Math.max(walkMeters/sec,speedKmh()*1000/3600*.5):Math.max(0,minutes*60-sec);$('remaining').textContent=fmtTime(remaining)}
+function reset(){if(training&&!confirm('Training wirklich beenden und zurücksetzen?'))return;training=false;if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}if(clockId){clearInterval(clockId);clockId=null}for(const layer of [startMarker,zielMarker,routeLine,walkLine,positionDot])if(layer)map.removeLayer(layer);startMarker=zielMarker=routeLine=walkLine=positionDot=null;route=null;routeSeconds=0;walkPoints=[];walkMeters=0;clearSuggestions();$('start').value='';$('ziel').value='';$('planning').classList.remove('hidden');$('training').classList.add('hidden');$('preview').classList.add('hidden');$('calculate').classList.remove('hidden');$('startTraining').classList.add('hidden');map.setView([51.5136,7.4653],13);status('Zurückgesetzt. Bitte Startpunkt auswählen.')}
+init();
+</script></body></html>
