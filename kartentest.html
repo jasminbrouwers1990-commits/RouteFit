@@ -4,55 +4,173 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RouteFit – Kartentest</title>
+  <title>RouteFit – Routenplanung</title>
 
   <link rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
   <style>
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: Arial, sans-serif;
       background: #f3f7f0;
       color: #263d30;
     }
+
     header {
-      padding: 18px;
-      background: #e2eddd;
+      padding: 20px 16px 14px;
       text-align: center;
+      background: #e2eddd;
     }
-    h1 { margin: 0 0 8px; font-size: 24px; }
-    p { margin: 0; line-height: 1.5; }
-    #map { height: 65vh; width: 100%; }
-    .controls { padding: 18px; text-align: center; }
+
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    header p { margin: 0; font-size: 14px; }
+
+    .panel {
+      padding: 16px;
+      max-width: 700px;
+      margin: auto;
+    }
+
+    .field { margin-bottom: 14px; }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .search-row { display: flex; gap: 8px; }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid #b9cbb9;
+      border-radius: 10px;
+      font-size: 15px;
+    }
+
     button {
-      padding: 12px 20px;
+      padding: 12px 15px;
       border: none;
-      border-radius: 12px;
+      border-radius: 10px;
       background: #356b4b;
       color: white;
-      font-size: 16px;
       cursor: pointer;
+      font-size: 14px;
     }
-    #status { margin-bottom: 14px; font-weight: bold; }
+
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    .secondary {
+      background: #e0e9df;
+      color: #263d30;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    #status {
+      font-size: 14px;
+      min-height: 20px;
+      line-height: 1.5;
+    }
+
+    #map {
+      height: 55vh;
+      min-height: 330px;
+      width: 100%;
+    }
+
+    .suggestions {
+      margin-top: 5px;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .suggestion {
+      display: block;
+      width: 100%;
+      background: white;
+      color: #263d30;
+      text-align: left;
+      border-bottom: 1px solid #e0e9df;
+      border-radius: 0;
+      padding: 12px;
+      line-height: 1.4;
+    }
+
+    .suggestion:hover { background: #edf5e9; }
+
+    .hint {
+      padding: 12px 16px;
+      font-size: 13px;
+      text-align: center;
+      color: #526457;
+    }
   </style>
 </head>
 
 <body>
   <header>
-    <h1>RouteFit – Kartentest</h1>
-    <p>Tippe auf die Karte: zuerst Startpunkt, dann Zielpunkt.</p>
+    <h1>RouteFit</h1>
+    <p>Wohin geht's heute?</p>
   </header>
+
+  <div class="panel">
+    <div class="field">
+      <label for="start">Startpunkt</label>
+      <div class="search-row">
+        <input id="start" type="search"
+          placeholder="Straße, Adresse oder Ort"
+          autocomplete="off">
+        <button onclick="searchPlace('start')">Suchen</button>
+      </div>
+      <div id="startSuggestions" class="suggestions"></div>
+    </div>
+
+    <div class="field">
+      <label for="ziel">Zielpunkt</label>
+      <div class="search-row">
+        <input id="ziel" type="search"
+          placeholder="Straße, Adresse oder Ort"
+          autocomplete="off">
+        <button onclick="searchPlace('ziel')">Suchen</button>
+      </div>
+      <div id="zielSuggestions" class="suggestions"></div>
+    </div>
+
+    <div class="actions">
+      <button onclick="useLocation()">Mein Standort</button>
+      <button class="secondary" onclick="resetMap()">
+        Zurücksetzen
+      </button>
+    </div>
+
+    <div id="status" role="status">
+      Gib deinen Startpunkt ein oder nutze deinen Standort.
+    </div>
+  </div>
 
   <div id="map"></div>
 
-  <div class="controls">
-    <p id="status">Bitte Startpunkt auswählen.</p>
-    <button onclick="resetMap()">Zurücksetzen</button>
-  </div>
+  <p class="hint">
+    Du kannst Start und Ziel auch direkt auf der Karte setzen
+    und anschließend verschieben.
+  </p>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
   <script>
     const map = L.map('map').setView([51.5136, 7.4653], 13);
 
@@ -64,32 +182,196 @@
     let startMarker = null;
     let zielMarker = null;
 
-    function setStatus(text) {
-      document.getElementById('status').textContent = text;
+    function setStatus(message) {
+      document.getElementById('status').textContent = message;
+    }
+
+    function clearSuggestions() {
+      document.getElementById('startSuggestions').replaceChildren();
+      document.getElementById('zielSuggestions').replaceChildren();
+    }
+
+    function setPoint(type, latlng, name) {
+      const isStart = type === 'start';
+      const oldMarker = isStart ? startMarker : zielMarker;
+
+      if (oldMarker) map.removeLayer(oldMarker);
+
+      const marker = L.marker(latlng, {
+        draggable: true
+      }).addTo(map);
+
+      marker.bindPopup(isStart ? 'Startpunkt' : 'Zielpunkt');
+
+      marker.on('dragend', function() {
+        setStatus('Punkt verschoben.');
+      });
+
+      if (isStart) {
+        startMarker = marker;
+      } else {
+        zielMarker = marker;
+      }
+
+      if (name) {
+        document.getElementById(type).value = name;
+      }
+
+      clearSuggestions();
+
+      if (startMarker && zielMarker) {
+        map.fitBounds(
+          L.latLngBounds([
+            startMarker.getLatLng(),
+            zielMarker.getLatLng()
+          ]).pad(0.25)
+        );
+        setStatus('Start und Ziel ausgewählt.');
+      } else {
+        map.setView(latlng, 15);
+        setStatus(
+          isStart
+            ? 'Startpunkt gesetzt. Wähle jetzt dein Ziel.'
+            : 'Zielpunkt gesetzt. Wähle jetzt deinen Start.'
+        );
+      }
+    }
+
+    async function searchPlace(type) {
+      const input = document.getElementById(type);
+      const query = input.value.trim();
+      const container = document.getElementById(
+        type + 'Suggestions'
+      );
+
+      clearSuggestions();
+
+      if (query.length < 3) {
+        setStatus('Bitte mindestens drei Zeichen eingeben.');
+        return;
+      }
+
+      setStatus('Adresse wird gesucht ...');
+
+      try {
+        const url =
+          'https://nominatim.openstreetmap.org/search' +
+          '?format=json&limit=5&accept-language=de&q=' +
+          encodeURIComponent(query);
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+          throw new Error('Suchdienst nicht erreichbar');
+        }
+
+        const results = await response.json();
+
+        if (!results.length) {
+          setStatus('Keine passende Adresse gefunden.');
+          return;
+        }
+
+        results.forEach(function(place) {
+          const button = document.createElement('button');
+          button.className = 'suggestion';
+          button.textContent = place.display_name;
+
+          button.onclick = function() {
+            setPoint(
+              type,
+              L.latLng(Number(place.lat), Number(place.lon)),
+              place.display_name
+            );
+          };
+
+          container.appendChild(button);
+        });
+
+        setStatus('Bitte wähle einen Treffer aus.');
+
+      } catch (error) {
+        setStatus(
+          'Adresssuche derzeit nicht verfügbar. ' +
+          'Du kannst den Punkt auf der Karte setzen.'
+        );
+      }
+    }
+
+    document.getElementById('start').addEventListener(
+      'keydown',
+      function(event) {
+        if (event.key === 'Enter') searchPlace('start');
+      }
+    );
+
+    document.getElementById('ziel').addEventListener(
+      'keydown',
+      function(event) {
+        if (event.key === 'Enter') searchPlace('ziel');
+      }
+    );
+
+    function useLocation() {
+      if (!navigator.geolocation) {
+        setStatus('Standortfunktion wird nicht unterstützt.');
+        return;
+      }
+
+      setStatus('Standort wird ermittelt ...');
+
+      navigator.geolocation.getCurrentPosition(
+        function(position) {
+          const latlng = L.latLng(
+            position.coords.latitude,
+            position.coords.longitude
+          );
+
+          setPoint('start', latlng, 'Mein Standort');
+        },
+        function() {
+          setStatus(
+            'Standort konnte nicht ermittelt werden. ' +
+            'Bitte prüfe die Standortberechtigung.'
+          );
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 30000
+        }
+      );
     }
 
     map.on('click', function(event) {
       if (!startMarker) {
-        startMarker = L.marker(event.latlng, {
-          draggable: true
-        }).addTo(map).bindPopup('Startpunkt');
-        setStatus('Jetzt Zielpunkt auswählen.');
+        setPoint('start', event.latlng, '');
       } else if (!zielMarker) {
-        zielMarker = L.marker(event.latlng, {
-          draggable: true
-        }).addTo(map).bindPopup('Zielpunkt');
-        setStatus('Start und Ziel gesetzt! Beide Punkte sind verschiebbar.');
+        setPoint('ziel', event.latlng, '');
       } else {
-        setStatus('Beide Punkte gesetzt. Zum Neustart zurücksetzen.');
+        setStatus(
+          'Beide Punkte sind gesetzt. ' +
+          'Du kannst die Markierungen verschieben.'
+        );
       }
     });
 
     function resetMap() {
       if (startMarker) map.removeLayer(startMarker);
       if (zielMarker) map.removeLayer(zielMarker);
+
       startMarker = null;
       zielMarker = null;
-      setStatus('Bitte Startpunkt auswählen.');
+
+      document.getElementById('start').value = '';
+      document.getElementById('ziel').value = '';
+
+      clearSuggestions();
+      map.setView([51.5136, 7.4653], 13);
+
+      setStatus(
+        'Gib deinen Startpunkt ein oder nutze deinen Standort.'
+      );
     }
   </script>
 </body>
