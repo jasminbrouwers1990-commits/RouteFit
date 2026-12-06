@@ -15,108 +15,145 @@
     body {
       margin: 0;
       font-family: Arial, sans-serif;
-      background: #f3f7f0;
-      color: #263d30;
+      background: #f5f8f2;
+      color: #284534;
     }
 
     header {
-      padding: 20px 16px 14px;
+      padding: 22px 18px;
+      background: #e5efe0;
       text-align: center;
-      background: #e2eddd;
     }
 
-    h1 { margin: 0 0 6px; font-size: 24px; }
-    header p { margin: 0; font-size: 14px; }
+    h1 { margin: 0 0 5px; font-size: 26px; }
+    p { margin: 5px 0; }
 
-    .panel {
-      padding: 16px;
-      max-width: 700px;
+    .container {
+      max-width: 760px;
       margin: auto;
+      padding: 18px;
     }
 
-    .field { margin-bottom: 14px; }
-
-    label {
-      display: block;
-      font-weight: bold;
-      margin-bottom: 6px;
+    .card {
+      background: white;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 3px 15px #24452a12;
     }
 
-    .search-row { display: flex; gap: 8px; }
+    h2 { font-size: 18px; margin: 0 0 14px; }
 
-    input {
-      flex: 1;
-      min-width: 0;
+    input[type="search"] {
+      width: 100%;
       padding: 13px;
-      border: 1px solid #b9cbb9;
+      border: 1px solid #c5d6c4;
       border-radius: 10px;
       font-size: 15px;
+      margin-bottom: 8px;
     }
 
     button {
-      padding: 12px 15px;
-      border: none;
-      border-radius: 10px;
-      background: #356b4b;
+      background: #37704d;
       color: white;
+      border: none;
+      border-radius: 11px;
+      padding: 12px 16px;
+      font-size: 15px;
       cursor: pointer;
-      font-size: 14px;
     }
 
-    button:disabled {
-      opacity: .6;
-      cursor: wait;
-    }
+    button:disabled { opacity: .4; cursor: default; }
 
     .secondary {
-      background: #e0e9df;
-      color: #263d30;
+      background: #e6efe4;
+      color: #284534;
     }
 
-    .actions {
+    .row {
       display: flex;
-      gap: 8px;
+      gap: 9px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
+      align-items: center;
     }
 
-    #status {
+    .choice {
+      display: block;
+      padding: 13px;
+      border: 1px solid #dce8d8;
+      border-radius: 12px;
+      margin: 8px 0;
+      cursor: pointer;
+    }
+
+    .choice input { margin-right: 8px; }
+
+    .duration {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 22px;
+      margin: 20px 0;
+    }
+
+    .duration button {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      font-size: 27px;
+      padding: 0;
+    }
+
+    .minutes {
+      text-align: center;
+      min-width: 100px;
+    }
+
+    .minutes strong {
+      display: block;
+      font-size: 38px;
+    }
+
+    .minutes span { font-size: 13px; color: #617567; }
+
+    .info {
+      background: #eff5ec;
+      padding: 12px;
+      border-radius: 12px;
       font-size: 14px;
-      min-height: 20px;
       line-height: 1.5;
     }
 
     #map {
       height: 55vh;
-      min-height: 330px;
-      width: 100%;
+      min-height: 350px;
+      border-radius: 15px;
+      z-index: 1;
     }
 
-    .suggestions {
-      margin-top: 5px;
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .suggestion {
+    .suggestions button {
       display: block;
       width: 100%;
-      background: white;
-      color: #263d30;
       text-align: left;
-      border-bottom: 1px solid #e0e9df;
-      border-radius: 0;
-      padding: 12px;
+      background: #f0f5ed;
+      color: #284534;
+      border-radius: 8px;
+      margin: 5px 0;
       line-height: 1.4;
     }
 
-    .suggestion:hover { background: #edf5e9; }
+    #status {
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .hidden { display: none; }
 
     .hint {
-      padding: 12px 16px;
+      color: #617567;
       font-size: 13px;
-      text-align: center;
-      color: #526457;
+      line-height: 1.5;
     }
   </style>
 </head>
@@ -124,50 +161,110 @@
 <body>
   <header>
     <h1>RouteFit</h1>
-    <p>Wohin geht's heute?</p>
+    <p>Dein Weg. Dein Tempo.</p>
   </header>
 
-  <div class="panel">
-    <div class="field">
-      <label for="start">Startpunkt</label>
-      <div class="search-row">
-        <input id="start" type="search"
-          placeholder="Straße, Adresse oder Ort"
-          autocomplete="off">
-        <button onclick="searchPlace('start')">Suchen</button>
+  <main class="container">
+
+    <section class="card">
+      <h2>Wo möchtest du starten?</h2>
+
+      <input id="start" type="search"
+        placeholder="Straße, Adresse oder Ort eingeben">
+
+      <div class="row">
+        <button onclick="searchPlace('start')">
+          Startpunkt suchen
+        </button>
+        <button class="secondary" onclick="useLocation()">
+          Mein Standort
+        </button>
       </div>
+
       <div id="startSuggestions" class="suggestions"></div>
-    </div>
+    </section>
 
-    <div class="field">
-      <label for="ziel">Zielpunkt</label>
-      <div class="search-row">
-        <input id="ziel" type="search"
-          placeholder="Straße, Adresse oder Ort"
-          autocomplete="off">
-        <button onclick="searchPlace('ziel')">Suchen</button>
+    <section class="card">
+      <h2>Wie möchtest du heute laufen?</h2>
+
+      <label class="choice">
+        <input type="radio" name="mode" value="time"
+          checked onchange="changeMode()">
+        Ich möchte eine bestimmte Zeit laufen
+      </label>
+
+      <label class="choice">
+        <input type="radio" name="mode" value="destination"
+          onchange="changeMode()">
+        Ich habe ein bestimmtes Ziel
+      </label>
+
+      <label class="choice">
+        <input type="radio" name="mode" value="unsure"
+          onchange="changeMode()">
+        Ich weiß noch nicht
+      </label>
+
+      <div id="timeOptions">
+        <div class="duration">
+          <button id="minus" onclick="adjustMinutes(-5)">−</button>
+
+          <div class="minutes">
+            <strong id="minutesDisplay">30</strong>
+            <span>Minuten</span>
+          </div>
+
+          <button id="plus" onclick="adjustMinutes(5)">+</button>
+        </div>
+
+        <label class="choice">
+          <input id="roundTrip" type="checkbox" checked
+            onchange="updateRange()">
+          Zurück zum Startpunkt
+        </label>
+
+        <div id="timeInfo" class="info"></div>
       </div>
-      <div id="zielSuggestions" class="suggestions"></div>
-    </div>
 
-    <div class="actions">
-      <button onclick="useLocation()">Mein Standort</button>
+      <div id="destinationOptions" class="hidden">
+        <p class="hint">Wohin möchtest du gehen?</p>
+
+        <input id="ziel" type="search"
+          placeholder="Zieladresse oder Ort eingeben">
+
+        <button onclick="searchPlace('ziel')">
+          Ziel suchen
+        </button>
+
+        <div id="zielSuggestions" class="suggestions"></div>
+      </div>
+
+      <div id="unsureOptions" class="hidden info">
+        Kein Zeitdruck. Du kannst einen Ort auf der Karte
+        auswählen und spontan entscheiden.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Deine Umgebung</h2>
+
+      <div id="map"></div>
+
+      <p id="status" role="status">
+        Gib deinen Startpunkt ein oder verwende deinen Standort.
+      </p>
+
       <button class="secondary" onclick="resetMap()">
         Zurücksetzen
       </button>
-    </div>
 
-    <div id="status" role="status">
-      Gib deinen Startpunkt ein oder nutze deinen Standort.
-    </div>
-  </div>
+      <p class="hint">
+        Der grüne Kreis zeigt eine grobe Entfernungsschätzung.
+        Er ist noch keine berechnete Fußwegroute.
+      </p>
+    </section>
 
-  <div id="map"></div>
-
-  <p class="hint">
-    Du kannst Start und Ziel auch direkt auf der Karte setzen
-    und anschließend verschieben.
-  </p>
+  </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
@@ -181,21 +278,115 @@
 
     let startMarker = null;
     let zielMarker = null;
+    let rangeCircle = null;
+    let minutes = 30;
+
+    // Vorläufiges Gehtempo: 4 km/h
+    const walkingSpeed = 4000 / 60;
 
     function setStatus(message) {
       document.getElementById('status').textContent = message;
     }
 
+    function getMode() {
+      return document.querySelector(
+        'input[name="mode"]:checked'
+      ).value;
+    }
+
+    function changeMode() {
+      const mode = getMode();
+
+      document.getElementById('timeOptions')
+        .classList.toggle('hidden', mode !== 'time');
+
+      document.getElementById('destinationOptions')
+        .classList.toggle('hidden', mode !== 'destination');
+
+      document.getElementById('unsureOptions')
+        .classList.toggle('hidden', mode !== 'unsure');
+
+      updateRange();
+
+      if (mode === 'time') {
+        setStatus('Wähle deinen Startpunkt für die Zeitplanung.');
+      } else if (mode === 'destination') {
+        setStatus('Wähle deinen Startpunkt und dein Ziel.');
+      } else {
+        setStatus('Entdecke die Karte ganz ohne Zeitvorgabe.');
+      }
+    }
+
+    function adjustMinutes(amount) {
+      minutes = Math.max(5, Math.min(180, minutes + amount));
+
+      document.getElementById('minutesDisplay')
+        .textContent = minutes;
+
+      document.getElementById('minus').disabled =
+        minutes <= 5;
+
+      document.getElementById('plus').disabled =
+        minutes >= 180;
+
+      updateRange();
+    }
+
+    function updateRange() {
+      if (rangeCircle) {
+        map.removeLayer(rangeCircle);
+        rangeCircle = null;
+      }
+
+      const roundTrip =
+        document.getElementById('roundTrip').checked;
+
+      const outwardMinutes =
+        roundTrip ? minutes / 2 : minutes;
+
+      const radius = outwardMinutes * walkingSpeed;
+
+      const info = document.getElementById('timeInfo');
+
+      info.textContent =
+        'Ungefähre Gehstrecke: ' +
+        (minutes * walkingSpeed / 1000).toFixed(1) +
+        ' km. ' +
+        (roundTrip
+          ? 'Davon etwa ' + outwardMinutes +
+            ' Minuten für den Hinweg und ' +
+            outwardMinutes + ' Minuten für den Rückweg.'
+          : 'Ohne festgelegten Rückweg.');
+
+      if (getMode() !== 'time' || !startMarker) return;
+
+      rangeCircle = L.circle(startMarker.getLatLng(), {
+        radius: radius,
+        color: '#37704d',
+        fillColor: '#74b486',
+        fillOpacity: 0.12,
+        weight: 2,
+        dashArray: '6,6'
+      }).addTo(map);
+
+      map.fitBounds(rangeCircle.getBounds(), {
+        padding: [25, 25]
+      });
+    }
+
     function clearSuggestions() {
-      document.getElementById('startSuggestions').replaceChildren();
-      document.getElementById('zielSuggestions').replaceChildren();
+      document.getElementById('startSuggestions')
+        .replaceChildren();
+
+      document.getElementById('zielSuggestions')
+        .replaceChildren();
     }
 
     function setPoint(type, latlng, name) {
       const isStart = type === 'start';
-      const oldMarker = isStart ? startMarker : zielMarker;
+      const previous = isStart ? startMarker : zielMarker;
 
-      if (oldMarker) map.removeLayer(oldMarker);
+      if (previous) map.removeLayer(previous);
 
       const marker = L.marker(latlng, {
         draggable: true
@@ -204,7 +395,8 @@
       marker.bindPopup(isStart ? 'Startpunkt' : 'Zielpunkt');
 
       marker.on('dragend', function() {
-        setStatus('Punkt verschoben.');
+        if (isStart) updateRange();
+        setStatus('Markierung verschoben.');
       });
 
       if (isStart) {
@@ -219,30 +411,29 @@
 
       clearSuggestions();
 
-      if (startMarker && zielMarker) {
-        map.fitBounds(
-          L.latLngBounds([
-            startMarker.getLatLng(),
-            zielMarker.getLatLng()
-          ]).pad(0.25)
-        );
-        setStatus('Start und Ziel ausgewählt.');
+      if (getMode() === 'time' && isStart) {
+        updateRange();
+      } else if (startMarker && zielMarker) {
+        map.fitBounds([
+          startMarker.getLatLng(),
+          zielMarker.getLatLng()
+        ], {
+          padding: [35, 35]
+        });
       } else {
         map.setView(latlng, 15);
-        setStatus(
-          isStart
-            ? 'Startpunkt gesetzt. Wähle jetzt dein Ziel.'
-            : 'Zielpunkt gesetzt. Wähle jetzt deinen Start.'
-        );
       }
+
+      setStatus(
+        isStart
+          ? 'Startpunkt gesetzt.'
+          : 'Zielpunkt gesetzt.'
+      );
     }
 
     async function searchPlace(type) {
-      const input = document.getElementById(type);
-      const query = input.value.trim();
-      const container = document.getElementById(
-        type + 'Suggestions'
-      );
+      const query = document.getElementById(type)
+        .value.trim();
 
       clearSuggestions();
 
@@ -265,22 +456,29 @@
           throw new Error('Suchdienst nicht erreichbar');
         }
 
-        const results = await response.json();
+        const places = await response.json();
 
-        if (!results.length) {
+        if (!places.length) {
           setStatus('Keine passende Adresse gefunden.');
           return;
         }
 
-        results.forEach(function(place) {
+        const container = document.getElementById(
+          type + 'Suggestions'
+        );
+
+        places.forEach(function(place) {
           const button = document.createElement('button');
-          button.className = 'suggestion';
+
           button.textContent = place.display_name;
 
           button.onclick = function() {
             setPoint(
               type,
-              L.latLng(Number(place.lat), Number(place.lon)),
+              L.latLng(
+                Number(place.lat),
+                Number(place.lon)
+              ),
               place.display_name
             );
           };
@@ -288,33 +486,29 @@
           container.appendChild(button);
         });
 
-        setStatus('Bitte wähle einen Treffer aus.');
+        setStatus('Wähle die passende Adresse aus.');
 
       } catch (error) {
         setStatus(
-          'Adresssuche derzeit nicht verfügbar. ' +
-          'Du kannst den Punkt auf der Karte setzen.'
+          'Adresssuche nicht erreichbar. ' +
+          'Du kannst einen Punkt auf der Karte setzen.'
         );
       }
     }
 
-    document.getElementById('start').addEventListener(
-      'keydown',
-      function(event) {
+    document.getElementById('start')
+      .addEventListener('keydown', function(event) {
         if (event.key === 'Enter') searchPlace('start');
-      }
-    );
+      });
 
-    document.getElementById('ziel').addEventListener(
-      'keydown',
-      function(event) {
+    document.getElementById('ziel')
+      .addEventListener('keydown', function(event) {
         if (event.key === 'Enter') searchPlace('ziel');
-      }
-    );
+      });
 
     function useLocation() {
       if (!navigator.geolocation) {
-        setStatus('Standortfunktion wird nicht unterstützt.');
+        setStatus('Standortfunktion nicht verfügbar.');
         return;
       }
 
@@ -322,12 +516,14 @@
 
       navigator.geolocation.getCurrentPosition(
         function(position) {
-          const latlng = L.latLng(
-            position.coords.latitude,
-            position.coords.longitude
+          setPoint(
+            'start',
+            L.latLng(
+              position.coords.latitude,
+              position.coords.longitude
+            ),
+            'Mein Standort'
           );
-
-          setPoint('start', latlng, 'Mein Standort');
         },
         function() {
           setStatus(
@@ -346,12 +542,12 @@
     map.on('click', function(event) {
       if (!startMarker) {
         setPoint('start', event.latlng, '');
-      } else if (!zielMarker) {
+      } else if (getMode() === 'destination') {
         setPoint('ziel', event.latlng, '');
       } else {
         setStatus(
-          'Beide Punkte sind gesetzt. ' +
-          'Du kannst die Markierungen verschieben.'
+          'Startpunkt ist bereits gesetzt. ' +
+          'Du kannst ihn verschieben oder zurücksetzen.'
         );
       }
     });
@@ -359,20 +555,24 @@
     function resetMap() {
       if (startMarker) map.removeLayer(startMarker);
       if (zielMarker) map.removeLayer(zielMarker);
+      if (rangeCircle) map.removeLayer(rangeCircle);
 
       startMarker = null;
       zielMarker = null;
+      rangeCircle = null;
 
       document.getElementById('start').value = '';
       document.getElementById('ziel').value = '';
 
       clearSuggestions();
+
       map.setView([51.5136, 7.4653], 13);
 
-      setStatus(
-        'Gib deinen Startpunkt ein oder nutze deinen Standort.'
-      );
+      setStatus('Gib deinen Startpunkt ein.');
     }
+
+    adjustMinutes(0);
+    changeMode();
   </script>
 </body>
 </html>
